@@ -34,7 +34,7 @@ fn main() {
 /// directory and PATH, where a planted DLL could be picked up.
 fn restrict_dll_search() {
     use windows_sys::Win32::System::LibraryLoader::{
-        SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_APPLICATION_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
+        LOAD_LIBRARY_SEARCH_APPLICATION_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories,
     };
     // SAFETY: plain Win32 call with constant flags; no pointers involved.
     let ok = unsafe {

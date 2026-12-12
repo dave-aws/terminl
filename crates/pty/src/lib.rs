@@ -20,8 +20,8 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use anyhow::{anyhow, bail, Context, Result};
-use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
+use anyhow::{Context, Result, anyhow, bail};
+use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
 /// Size of each read from the PTY. Large reads batch output, which keeps IPC
 /// overhead per byte low when a program floods the terminal.
