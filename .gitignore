@@ -24,3 +24,6 @@ Thumbs.db
 # Claude Code session files
 .claude/.onboarded
 .claude/HANDOVER.md
+
+# Downloaded by scripts/fetch-conpty.ps1
+/vendor/

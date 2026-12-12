@@ -1,0 +1,11 @@
+[package]
+name = "terminl-pty"
+description = "ConPTY session management for Terminl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+portable-pty.workspace = true

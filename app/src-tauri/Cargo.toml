@@ -1,0 +1,16 @@
+[package]
+name = "terminl"
+description = "Terminl terminal application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow.workspace = true
+tauri = { version = "2", features = [] }
+terminl-pty = { path = "../../crates/pty" }
+windows-sys = { version = "0.101.0", features = ["Win32_System_LibraryLoader"] }
