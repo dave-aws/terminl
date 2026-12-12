@@ -145,3 +145,101 @@ fn default_shell_exists() {
         "{exe}"
     );
 }
+
+/// Whether `ping.exe` with `pid` is still running. Matching the image name
+/// as well as the PID guards against the PID being reused.
+fn is_running(pid: u32) -> bool {
+    let out = std::process::Command::new("tasklist")
+        .args([
+            "/NH",
+            "/FO",
+            "CSV",
+            "/FI",
+            &format!("PID eq {pid}"),
+            "/FI",
+            "IMAGENAME eq ping.exe",
+        ])
+        .output()
+        .expect("tasklist");
+    String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))
+}
+
+/// Force-kills the grandchild when dropped, so a failing assertion never
+/// leaves a 10-minute `ping` behind.
+struct KillOnDrop(u32);
+
+impl Drop for KillOnDrop {
+    fn drop(&mut self) {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/F", "/PID", &self.0.to_string()])
+            .output();
+    }
+}
+
+/// Polls until `pid` has exited or `within` elapses; returns whether it exited.
+fn exits_within(pid: u32, within: Duration) -> bool {
+    let deadline = std::time::Instant::now() + within;
+    while std::time::Instant::now() < deadline {
+        if !is_running(pid) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    !is_running(pid)
+}
+
+/// Starts a long-running grandchild with `start_expr` (a PowerShell
+/// expression yielding a Process), kills the session, and returns whether
+/// the grandchild exited `within` that time. Cleans up survivors.
+fn grandchild_exits_on_kill(start_expr: &str, within: Duration) -> bool {
+    let script = format!("$p = {start_expr}; Write-Output \"GPID=$($p.Id)=\"; Start-Sleep 600");
+    let opts = SpawnOptions::new("powershell.exe")
+        .arg("-NoProfile")
+        .arg("-Command")
+        .arg(script);
+    let (mut s, out, exit) = start(opts);
+    let deadline = std::time::Instant::now() + TIMEOUT;
+    let pid: u32 = loop {
+        let t = text(&out);
+        if let Some(rest) = t.split("GPID=").nth(1)
+            && let Some((id, _)) = rest.split_once('=')
+            && let Ok(id) = id.trim().parse()
+        {
+            break id;
+        }
+        assert!(std::time::Instant::now() < deadline, "no GPID in: {t:?}");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let _cleanup = KillOnDrop(pid);
+    assert!(is_running(pid), "grandchild {pid} should be running");
+    s.kill();
+    exit.recv_timeout(TIMEOUT).expect("on_exit should fire");
+    exits_within(pid, within)
+}
+
+/// Closing the pseudo-console ends every process attached to it, so a
+/// session's console programs (dev servers, builds) die with it.
+#[test]
+fn kill_ends_console_grandchildren() {
+    assert!(
+        grandchild_exits_on_kill(
+            "Start-Process ping -ArgumentList '-n','600','127.0.0.1' -NoNewWindow -PassThru",
+            Duration::from_secs(15)
+        ),
+        "console grandchild survived session kill"
+    );
+}
+
+/// Like Windows Terminal, processes with their own console or window (GUI
+/// apps such as `code .`) outlive the session. This is deliberate: a Job
+/// Object with kill-on-close would end them too.
+#[test]
+fn kill_leaves_grandchildren_with_their_own_console() {
+    assert!(
+        !grandchild_exits_on_kill(
+            "Start-Process ping -ArgumentList '-n','600','127.0.0.1' -WindowStyle Hidden -PassThru",
+            Duration::from_secs(5)
+        ),
+        "a grandchild with its own console should outlive the session"
+    );
+}

@@ -252,6 +252,10 @@ impl Session {
 
     /// Kill the process. `on_exit` still fires.
     ///
+    /// The pseudo-console is then closed, which also ends console programs the
+    /// process started. Like Windows Terminal, processes with their own
+    /// console or window (GUI apps) are left running.
+    ///
     /// Returns nothing: portable-pty 0.9 inverts the success check of
     /// `TerminateProcess` on Windows (success reports "os error 0", failure
     /// reports Ok), so its result carries no information. Callers learn the

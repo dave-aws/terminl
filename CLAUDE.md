@@ -15,7 +15,6 @@ Still open:
 - **Other spikes:** S2 (inline decoration anchoring), S3 (MCP round trip), S4 (MCP Apps proxy), and choosing the OSC number.
 - **Phase 1:** tabs and split panes, profile auto-detection, JSONC settings with schema and hot reload, a Windows Terminal importer, search, and copy/paste.
 - **Known gaps:**
-  - Killing a session doesn't kill its child processes; a job object is needed.
   - The crate tests may load `target/debug/conpty.dll` through cargo's PATH instead of one pinned ConPTY.
 
 ## Layout
@@ -53,6 +52,7 @@ CI (`.github/workflows/ci.yml`, windows-latest) runs fmt, clippy and tests, plus
   - `pty_reset` runs on page load, and `WindowEvent::Destroyed` closes the window's sessions.
   - The table is capped at `MAX_SESSIONS` (64).
   - Never drop the master or writer while holding a lock; take them out first.
+- **Child processes on kill match Windows Terminal:** closing the pseudo-console ends console children (tested). Processes with their own console or window (`code .`, GUI apps) survive by design, so don't add a kill-on-close Job Object.
 - **`Session::kill` returns `()`:** portable-pty 0.9 inverts the TerminateProcess success check on Windows, so don't trust its result.
 - **Input limits:** input goes through a bounded queue (256) with `MAX_WRITE` of 64 KiB. The frontend calls `toWellFormed()` and splits input at 16000 code units without breaking surrogate pairs.
 - **Sideloaded ConPTY:** Microsoft.Windows.Console.ConPTY 1.25.261109001 (`conpty.dll` plus `OpenConsole.exe`) is about 8.5× faster than the inbox copy (52 vs 6.1 MiB/s). `main.rs` restricts DLL search to the app dir and System32. The fetch script checks the SHA-256 and the Microsoft Authenticode subject.
