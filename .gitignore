@@ -20,3 +20,7 @@ Thumbs.db
 # Local
 .env
 *.local.*
+
+# Claude Code session files
+.claude/.onboarded
+.claude/HANDOVER.md
